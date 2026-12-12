@@ -12,8 +12,8 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import get_pool
+from formatting import send_chunked
 
-DISCORD_MESSAGE_LIMIT = 2000
 
 class Projects(commands.Cog):
 
@@ -53,25 +53,7 @@ class Projects(commands.Cog):
                 f"{description or 'No description'}"
             )
 
-        chunks = []
-        current = ""
-
-        for line in lines:
-            piece = line if not current else f"\n\n{line}"
-
-            if len(current) + len(piece) > DISCORD_MESSAGE_LIMIT:
-                chunks.append(current)
-                current = line
-            else:
-                current += piece
-
-        if current:
-            chunks.append(current)
-
-        await interaction.response.send_message(chunks[0])
-
-        for chunk in chunks[1:]:
-            await interaction.followup.send(chunk)
+        await send_chunked(interaction, lines)
 
 async def setup(bot):
     await bot.add_cog(Projects(bot))

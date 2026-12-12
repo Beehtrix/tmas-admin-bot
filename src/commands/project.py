@@ -13,6 +13,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import get_pool
+from formatting import format_timestamp, send_chunked
 
 
 class Project(commands.Cog):
@@ -55,13 +56,15 @@ class Project(commands.Cog):
             )
             return
 
-        await interaction.response.send_message(
+        message = (
             f"**Project #{project['id']}**\n"
             f"**Name:** {project['name']}\n"
             f"**Description:** {project['description'] or 'None'}\n"
             f"**Created By:** <@{project['created_by']}>\n"
-            f"**Created At:** {project['created_at']}"
+            f"**Created At:** {format_timestamp(project['created_at'])}"
         )
+
+        await send_chunked(interaction, [message])
 
 async def setup(bot):
     await bot.add_cog(Project(bot))

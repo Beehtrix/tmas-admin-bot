@@ -12,6 +12,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import get_pool
+from formatting import format_hours, format_timestamp, send_chunked
 
 
 class Task(commands.Cog):
@@ -60,21 +61,33 @@ class Task(commands.Cog):
             )
             return
 
-        await interaction.response.send_message(
+        estimated = (
+            format_hours(task["estimated_hours"])
+            if task["estimated_hours"] is not None
+            else "None"
+        )
+        completed = (
+            format_timestamp(task["completed_at"])
+            if task["completed_at"] is not None
+            else "Not completed"
+        )
+
+        message = (
             f"**Task #{task['id']}**\n"
             f"**Title:** {task['title']}\n"
-            f"**Description:** {task['description']}\n"
+            f"**Description:** {task['description'] or 'None'}\n"
             f"**Project:** {task['name']}\n"
             f"**Assignee:** <@{task['assignee_id']}>\n"
             f"**Status:** {task['status']}\n"
             f"**Priority:** {task['priority']}\n"
-            f"**Deadline:** {task['deadline']}\n"
-            f"**Estimated Hours:** "
-            f"{task['estimated_hours'] if task['estimated_hours'] is not None else 'None'}\n"
+            f"**Deadline:** {task['deadline'] or 'None'}\n"
+            f"**Estimated Hours:** {estimated}\n"
             f"**Created By:** <@{task['created_by']}>\n"
-            f"**Created At:** {task['created_at']}\n"
-            f"**Completed At:** {task['completed_at'] or 'Not completed'}"
+            f"**Created At:** {format_timestamp(task['created_at'])}\n"
+            f"**Completed At:** {completed}"
         )
+
+        await send_chunked(interaction, [message])
 
 async def setup(bot):
     await bot.add_cog(Task(bot))

@@ -8,13 +8,12 @@ FileInfo : This file contains the command for logging volunteer
            the relevant project or task.
 """
 
-from datetime import datetime
-
 import discord
 from discord import app_commands
 from discord.ext import commands
 
 from database import get_pool
+from formatting import format_hours, parse_iso_date, send_chunked
 
 
 class LogHours(commands.Cog):
@@ -49,13 +48,9 @@ class LogHours(commands.Cog):
             return
 
         try:
-            parsed_date = datetime.strptime(date, "%Y-%m-%d")
-            if parsed_date.strftime("%Y-%m-%d") != date:
-                raise ValueError
-        except ValueError:
-            await interaction.response.send_message(
-                "❌ Invalid date. Use the format YYYY-MM-DD."
-            )
+            date = parse_iso_date(date)
+        except ValueError as error:
+            await interaction.response.send_message(f"❌ {error}")
             return
 
         if project_id is None and task_id is None:
@@ -145,15 +140,17 @@ class LogHours(commands.Cog):
 
         task_line = task_title if task_title is not None else "None"
 
-        await interaction.response.send_message(
-            f"**Hours Logged**\n"
+        message = (
+            "**Hours Logged**\n"
             f"**ID:** {entry_id}\n"
-            f"**Hours:** {hours}\n"
+            f"**Hours:** {format_hours(hours)}\n"
             f"**Date:** {date}\n"
             f"**Description:** {description}\n"
             f"**Project:** {project_name}\n"
             f"**Task:** {task_line}"
         )
+
+        await send_chunked(interaction, [message])
 
 async def setup(bot):
     await bot.add_cog(LogHours(bot))

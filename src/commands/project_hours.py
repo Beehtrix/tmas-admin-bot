@@ -13,16 +13,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import get_pool
-
-DISCORD_MESSAGE_LIMIT = 2000
-
-def format_hours(hours):
-    rounded = round(float(hours), 2)
-
-    if rounded == int(rounded):
-        return str(int(rounded))
-
-    return f"{rounded:.2f}".rstrip("0").rstrip(".")
+from formatting import format_hours, send_chunked
 
 
 class ProjectHours(commands.Cog):
@@ -99,25 +90,7 @@ class ProjectHours(commands.Cog):
                 f"**<@{user_id}>:** {format_hours(hours)} hours"
             )
 
-        chunks = []
-        current = ""
-
-        for line in lines:
-            piece = line if not current else f"\n\n{line}"
-
-            if len(current) + len(piece) > DISCORD_MESSAGE_LIMIT:
-                chunks.append(current)
-                current = line
-            else:
-                current += piece
-
-        if current:
-            chunks.append(current)
-
-        await interaction.response.send_message(chunks[0])
-
-        for chunk in chunks[1:]:
-            await interaction.followup.send(chunk)
+        await send_chunked(interaction, lines)
 
 async def setup(bot):
     await bot.add_cog(ProjectHours(bot))
