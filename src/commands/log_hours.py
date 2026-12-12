@@ -8,6 +8,8 @@ FileInfo : This file contains the command for logging volunteer
            the relevant project or task.
 """
 
+import math
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -21,16 +23,17 @@ class LogHours(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    @app_commands.guild_only()
     @app_commands.command(
         name="log-hours",
-        description="Record volunteer hours for a project or task."
+        description="Record volunteer hours for a project or task.",
     )
     @app_commands.describe(
         hours="Number of volunteer hours to record.",
-        date="Date the hours were worked.",
+        date="Date the hours were worked (YYYY-MM-DD).",
         description="What the hours were spent on.",
         project_id="Project these hours belong to.",
-        task_id="Task these hours belong to."
+        task_id="Task these hours belong to.",
     )
     async def log_hours(
         self,
@@ -39,23 +42,36 @@ class LogHours(commands.Cog):
         date: str,
         description: str,
         project_id: int | None = None,
-        task_id: int | None = None
+        task_id: int | None = None,
     ):
-        if hours <= 0:
+        if not math.isfinite(hours) or hours <= 0:
             await interaction.response.send_message(
-                "❌ Hours must be greater than 0."
+                "❌ Hours must be greater than 0.",
+                ephemeral=True,
             )
             return
 
         try:
             date = parse_iso_date(date)
         except ValueError as error:
-            await interaction.response.send_message(f"❌ {error}")
+            await interaction.response.send_message(
+                f"❌ {error}",
+                ephemeral=True,
+            )
+            return
+
+        cleaned_description = description.strip()
+        if not cleaned_description:
+            await interaction.response.send_message(
+                "❌ Description cannot be empty.",
+                ephemeral=True,
+            )
             return
 
         if project_id is None and task_id is None:
             await interaction.response.send_message(
-                "❌ Provide a project ID, a task ID, or both."
+                "❌ Provide a project ID, a task ID, or both.",
+                ephemeral=True,
             )
             return
 
@@ -74,12 +90,13 @@ class LogHours(commands.Cog):
                         ON tasks.project_id = projects.id
                     WHERE tasks.id = $1
                     """,
-                    task_id
+                    task_id,
                 )
 
                 if task is None:
                     await interaction.response.send_message(
-                        f"❌ Task #{task_id} does not exist."
+                        f"❌ Task #{task_id} does not exist.",
+                        ephemeral=True,
                     )
                     return
 
@@ -90,7 +107,8 @@ class LogHours(commands.Cog):
                 if project_id is not None and project_id != task_project_id:
                     await interaction.response.send_message(
                         f"❌ Task #{task_id} belongs to project "
-                        f"#{task_project_id}, not project #{project_id}."
+                        f"#{task_project_id}, not project #{project_id}.",
+                        ephemeral=True,
                     )
                     return
 
@@ -104,12 +122,13 @@ class LogHours(commands.Cog):
                     FROM projects
                     WHERE id = $1
                     """,
-                    project_id
+                    project_id,
                 )
 
                 if project is None:
                     await interaction.response.send_message(
-                        f"❌ Project #{project_id} does not exist."
+                        f"❌ Project #{project_id} does not exist.",
+                        ephemeral=True,
                     )
                     return
 
@@ -134,8 +153,8 @@ class LogHours(commands.Cog):
                 task_id,
                 project_id,
                 hours,
-                description,
-                date
+                cleaned_description,
+                date,
             )
 
         task_line = task_title if task_title is not None else "None"
@@ -145,12 +164,13 @@ class LogHours(commands.Cog):
             f"**ID:** {entry_id}\n"
             f"**Hours:** {format_hours(hours)}\n"
             f"**Date:** {date}\n"
-            f"**Description:** {description}\n"
+            f"**Description:** {cleaned_description}\n"
             f"**Project:** {project_name}\n"
             f"**Task:** {task_line}"
         )
 
         await send_chunked(interaction, [message])
+
 
 async def setup(bot):
     await bot.add_cog(LogHours(bot))

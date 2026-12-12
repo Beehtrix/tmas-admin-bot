@@ -20,6 +20,7 @@ class MyHours(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    @app_commands.guild_only()
     @app_commands.command(
         name="my-hours",
         description="Show your volunteer-hour total, broken down by project."

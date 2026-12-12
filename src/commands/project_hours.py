@@ -21,21 +21,29 @@ class ProjectHours(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    @app_commands.guild_only()
+    @app_commands.default_permissions(manage_guild=True)
     @app_commands.command(
         name="project-hours",
-        description="Show volunteer hours for a project, broken down by user."
+        description="Show volunteer hours for a project, broken down by user.",
     )
     @app_commands.describe(
-        project_id="The ID of the project to look up."
+        project_id="The ID of the project to look up.",
     )
     async def project_hours(
         self,
         interaction: discord.Interaction,
-        project_id: int
+        project_id: int,
     ):
-        if not interaction.user.guild_permissions.manage_guild:
+        guild_permissions = getattr(interaction.user, "guild_permissions", None)
+        if interaction.guild is None or not getattr(
+            guild_permissions,
+            "manage_guild",
+            False,
+        ):
             await interaction.response.send_message(
-                "❌ You do not have permission to view project hours."
+                "❌ You do not have permission to view project hours.",
+                ephemeral=True,
             )
             return
 
@@ -48,12 +56,13 @@ class ProjectHours(commands.Cog):
                 FROM projects
                 WHERE id = $1
                 """,
-                project_id
+                project_id,
             )
 
             if project is None:
                 await interaction.response.send_message(
-                    f"❌ Project #{project_id} does not exist."
+                    f"❌ Project #{project_id} does not exist.",
+                    ephemeral=True,
                 )
                 return
 
@@ -67,7 +76,7 @@ class ProjectHours(commands.Cog):
                 GROUP BY user_id
                 ORDER BY SUM(hours) DESC, user_id
                 """,
-                project_id
+                project_id,
             )
 
         if not user_totals:
@@ -82,7 +91,7 @@ class ProjectHours(commands.Cog):
         lines = [
             f"**Volunteer Hours for {project_name}**",
             f"**Total:** {format_hours(total)} hours",
-            "**By User**"
+            "**By User**",
         ]
 
         for user_id, hours in user_totals:
@@ -91,6 +100,7 @@ class ProjectHours(commands.Cog):
             )
 
         await send_chunked(interaction, lines)
+
 
 async def setup(bot):
     await bot.add_cog(ProjectHours(bot))

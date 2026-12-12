@@ -19,34 +19,35 @@ class CompleteTask(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    @app_commands.guild_only()
     @app_commands.command(
         name="complete-task",
-        description="Mark a task as completed."
+        description="Mark a task as completed.",
     )
     @app_commands.describe(
-        task_id="The ID of the task to complete."
+        task_id="The ID of the task to complete.",
     )
     async def complete_task(
         self,
         interaction: discord.Interaction,
-        task_id: int
+        task_id: int,
     ):
         pool = get_pool()
 
         async with pool.acquire() as db:
-
             task = await db.fetchrow(
                 """
                 SELECT title, status
                 FROM tasks
                 WHERE id = $1
                 """,
-                task_id
+                task_id,
             )
 
             if task is None:
                 await interaction.response.send_message(
-                    f"❌ Task #{task_id} does not exist."
+                    f"❌ Task #{task_id} does not exist.",
+                    ephemeral=True,
                 )
                 return
 
@@ -55,7 +56,8 @@ class CompleteTask(commands.Cog):
 
             if status == "Completed":
                 await interaction.response.send_message(
-                    f"ℹ️ Task #{task_id} **{title}** is already completed."
+                    f"ℹ️ Task #{task_id} **{title}** is already completed.",
+                    ephemeral=True,
                 )
                 return
 
@@ -66,12 +68,13 @@ class CompleteTask(commands.Cog):
                     completed_at = CURRENT_TIMESTAMP
                 WHERE id = $1
                 """,
-                task_id
+                task_id,
             )
 
         await interaction.response.send_message(
             f"✅ Task #{task_id} **{title}** has been completed."
         )
+
 
 async def setup(bot):
     await bot.add_cog(CompleteTask(bot))

@@ -21,13 +21,18 @@ class MyTasks(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    @app_commands.guild_only()
     @app_commands.command(
         name="my-tasks",
-        description="Show all tasks assigned to you."
+        description="Show tasks assigned to you.",
+    )
+    @app_commands.describe(
+        include_completed="Whether to include completed tasks.",
     )
     async def my_tasks(
         self,
-        interaction: discord.Interaction
+        interaction: discord.Interaction,
+        include_completed: bool = False,
     ):
         pool = get_pool()
 
@@ -45,7 +50,9 @@ class MyTasks(commands.Cog):
                 JOIN projects
                     ON tasks.project_id = projects.id
                 WHERE tasks.assignee_id = $1
+                  AND ($2::boolean OR tasks.status != 'Completed')
                 ORDER BY
+                    CASE WHEN tasks.status = 'Completed' THEN 1 ELSE 0 END,
                     CASE tasks.priority
                         WHEN 'High' THEN 1
                         WHEN 'Medium' THEN 2
@@ -56,13 +63,20 @@ class MyTasks(commands.Cog):
                     tasks.deadline,
                     tasks.id
                 """,
-                interaction.user.id
+                interaction.user.id,
+                include_completed,
             )
 
         if not tasks:
-            await interaction.response.send_message(
+            empty_message = (
                 "You have no assigned tasks."
+                if include_completed
+                else (
+                    "You have no open assigned tasks. "
+                    "Set include_completed to true to include completed tasks."
+                )
             )
+            await interaction.response.send_message(empty_message)
             return
 
         lines = ["**Your Tasks**"]
@@ -77,6 +91,7 @@ class MyTasks(commands.Cog):
             )
 
         await send_chunked(interaction, lines)
+
 
 async def setup(bot):
     await bot.add_cog(MyTasks(bot))

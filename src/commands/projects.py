@@ -20,6 +20,7 @@ class Projects(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    @app_commands.guild_only()
     @app_commands.command(
         name="projects",
         description="List all projects."

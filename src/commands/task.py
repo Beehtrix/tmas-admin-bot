@@ -20,14 +20,18 @@ class Task(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    @app_commands.guild_only()
     @app_commands.command(
         name="task",
-        description="View a specific task's details"
+        description="View a specific task's details.",
+    )
+    @app_commands.describe(
+        task_id="The ID of the task to view.",
     )
     async def task(
         self,
         interaction: discord.Interaction,
-        task_id: int
+        task_id: int,
     ):
         pool = get_pool()
 
@@ -52,12 +56,13 @@ class Task(commands.Cog):
                     ON tasks.project_id = projects.id
                 WHERE tasks.id = $1
                 """,
-                task_id
+                task_id,
             )
 
         if task is None:
             await interaction.response.send_message(
-                f"❌ Task #{task_id} does not exist."
+                f"❌ Task #{task_id} does not exist.",
+                ephemeral=True,
             )
             return
 
@@ -88,6 +93,7 @@ class Task(commands.Cog):
         )
 
         await send_chunked(interaction, [message])
+
 
 async def setup(bot):
     await bot.add_cog(Task(bot))
