@@ -1,241 +1,75 @@
 # TMAS Academy Admin Bot
 
-An internal Discord management system for **TMAS Academy** that brings project management, task tracking, team assignments, deadlines, and volunteer-hour tracking into one centralized workflow.
+An internal Discord bot built for **TMAS Academy** team operations. It provides slash commands to create and view projects, assign and track team tasks, and record contributor volunteer hours in PostgreSQL.
 
-Built with **Python and PostgreSQL**, the bot uses a modular architecture that makes individual features easy to develop, test, and maintain.
-
----
-
-## Overview
-
-The TMAS Academy Admin Bot is designed to support the organization's internal operations across software engineering, academic writing, marketing, outreach, and other projects.
-
-The bot provides functionality for:
-
-- Creating and managing projects
-- Creating and assigning tasks
-- Tracking task status and priority
-- Setting deadlines and estimated work hours
-- Viewing individual task details
-- Completing tasks and recording completion timestamps
-- Viewing assigned tasks
-- Recording volunteer hours
-- Viewing personal volunteer hours
-- Viewing project-level volunteer hours
-- Maintaining persistent organizational records
-
-The system provides a structured alternative to managing organizational work entirely through Discord messages, spreadsheets, and manual checklists.
-
----
+> **Project Status:** Core functionality implemented and locally verified. Live Discord testing and deployment are pending.
 
 ## Features
 
-### Project Management
+The bot currently provides eleven slash commands:
 
-Projects serve as the organizational unit for related work.
+| Command | Description |
+|---|---|
+| `/create-project` | Creates a new project with a name and optional description. |
+| `/projects` | Lists all projects stored in the database. |
+| `/project` | Displays project details, task counts, and logged volunteer hours. |
+| `/create-task` | Creates and assigns a task with priority and optional deadline or estimate. |
+| `/task` | Displays full details, status, and timestamps for a specific task. |
+| `/task-status` | Updates a task's workflow status and records or clears `completed_at`. |
+| `/complete-task` | Marks a task as completed and records its completion timestamp. |
+| `/my-tasks` | Lists tasks assigned to you, sorted by priority and deadline. |
+| `/log-hours` | Records volunteer hours for a project, task, or both. |
+| `/my-hours` | Shows your logged volunteer hours grouped by project. |
+| `/project-hours` | Shows volunteer hours logged for a project grouped by contributor. |
 
-| Command           | Description                             |
-| ----------------- | --------------------------------------- |
-| `/create-project` | Create a new project                    |
-| `/projects`       | List all projects                       |
-| `/project`        | View information about a specific project |
+### Workflow and Permissions
 
-Projects can contain multiple tasks and associated volunteer-hour entries.
-
-### Task Management
-
-Tasks represent individual pieces of work assigned to TMAS Academy contributors.
-
-Each task can contain:
-
-- Title
-- Description
-- Assignee
-- Project
-- Status
-- Priority
-- Deadline
-- Estimated hours
-- Creator
-- Creation timestamp
-- Completion timestamp
-
-#### Task Statuses
-
-```text
-Not Started
-In Progress
-Blocked
-Completed
-```
-
-#### Task Priorities
-
-```text
-Low
-Medium
-High
-```
-
-### Task Assignment
-
-Tasks can be assigned directly to individual Discord users.
-
-This separates **organizational roles** from **specific responsibilities**.
-
-For example, a contributor may belong to the:
-
-```text
-Marketing Team
-```
-
-while receiving individual tasks such as:
-
-```text
-Draft outreach email
-Contact potential collaborators
-Create Instagram announcement
-Research partnership opportunities
-```
-
-### Task Tracking
-
-The bot provides commands for viewing and managing individual tasks:
-
-| Command          | Description                     |
-| ---------------- | ------------------------------- |
-| `/create-task`   | Create and assign a task        |
-| `/task`          | View detailed task information  |
-| `/my-tasks`      | View tasks assigned to yourself |
-| `/task-status`   | Update a task's status          |
-| `/complete-task` | Mark a task as completed        |
-
-`/my-tasks` prioritizes tasks by **priority and deadline**, making it easier for contributors to identify what should be worked on next.
-
-### Deadline Tracking
-
-Tasks can optionally include:
-
-- A deadline
-- Estimated hours
-
-This provides a structured workflow for understanding:
-
-```text
-What needs to be done
-        ↓
-Who is responsible
-        ↓
-When it is due
-        ↓
-How much work is expected
-        ↓
-Whether it is complete
-```
-
-### Task Completion
-
-Tasks can be explicitly marked as completed.
-
-When a task is completed, the database records its completion timestamp, creating a persistent record of organizational work.
-
-### Volunteer Hour Tracking
-
-The Admin Bot includes a volunteer-hour tracking system for recording contributions made by TMAS Academy team members.
-
-Hour entries can be associated with:
-
-- A user
-- A task
-- A project
-- Number of hours
-- Description of work
-- Date
-
-Available commands:
-
-| Command          | Description                        |
-| ---------------- | ---------------------------------- |
-| `/log-hours`     | Record volunteer hours             |
-| `/my-hours`      | View your volunteer hours          |
-| `/project-hours` | View volunteer hours for a project |
-
-Project-level volunteer-hour information is restricted to users with the appropriate Discord server permissions.
-
----
-
-## Command Reference
-
-### Projects
-
-```text
-/create-project
-/projects
-/project
-```
-
-### Tasks
-
-```text
-/create-task
-/task
-/task-status
-/complete-task
-/my-tasks
-```
-
-### Volunteer Hours
-
-```text
-/log-hours
-/my-hours
-/project-hours
-```
-
-All commands are implemented as Discord slash commands.
-
----
+- **Task Statuses and Priorities:** Tasks support statuses (`Not Started`, `In Progress`, `Blocked`, `Completed`) and priorities (`Low`, `Medium`, `High`).
+- **Deadlines, Estimates, and Completion:** Tasks support optional `YYYY-MM-DD` deadlines, positive estimated hour counts, and automatic completion timestamps when finished.
+- **Volunteer Hours:** Hours logged through `/log-hours` require a `YYYY-MM-DD` date and are stored separately in `hour_entries` without altering a task's estimated hours.
+- **Access Control:** `/project-hours` requires the Discord `Manage Server` permission, and all commands are restricted to Discord server channels.
 
 ## Technology Stack
 
-| Technology        | Purpose                               |
-| ----------------- | ------------------------------------- |
-| **Python**        | Core programming language             |
-| **discord.py**    | Discord bot framework                 |
-| **PostgreSQL**    | Persistent relational database        |
-| **asyncpg**       | Asynchronous PostgreSQL driver        |
-| **python-dotenv** | Local environment variable management |
-| **Git**           | Version control                       |
-| **GitHub**        | Source control and collaboration      |
+- **Python** — Core programming language
+- **discord.py** — Discord API integration and slash commands
+- **PostgreSQL** — Persistent relational storage for projects, tasks, and hour entries
+- **asyncpg** — Asynchronous PostgreSQL database driver
+- **python-dotenv** — Environment-variable management
 
----
+On startup, the bot automatically creates its three tables (`projects`, `tasks`, `hour_entries`) and supporting lookup indexes if they do not already exist.
 
-## Architecture
-
-The bot uses a modular architecture based on separate command extensions, with each major command isolated into its own module.
+## Project Structure
 
 ```text
 tmas-admin-bot/
-
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── src/
-│   ├── commands/
-│   │   ├── __init__.py
-│   │   ├── create_project.py
-│   │   ├── projects.py
-│   │   ├── project.py
-│   │   ├── create_task.py
-│   │   ├── task.py
-│   │   ├── task_status.py
-│   │   ├── complete_task.py
-│   │   ├── my_tasks.py
-│   │   ├── log_hours.py
-│   │   ├── my_hours.py
-│   │   └── project_hours.py
-│   │
 │   ├── bot.py
 │   ├── config.py
-│   └── database.py
-│
+│   ├── database.py
+│   ├── formatting.py
+│   └── commands/
+│       ├── __init__.py
+│       ├── complete_task.py
+│       ├── create_project.py
+│       ├── create_task.py
+│       ├── log_hours.py
+│       ├── my_hours.py
+│       ├── my_tasks.py
+│       ├── project.py
+│       ├── project_hours.py
+│       ├── projects.py
+│       ├── task.py
+│       └── task_status.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_bot_extensions.py
+│   ├── test_commands.py
+│   ├── test_config.py
+│   └── test_formatting.py
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
@@ -243,129 +77,32 @@ tmas-admin-bot/
 └── LICENSE
 ```
 
-Each command is kept in its own module so that features can be developed independently without turning the bot into a single monolithic file.
+## Getting Started
 
-The database connection and initialization logic are centralized in `database.py`, while `bot.py` handles bot startup, extension loading, and slash-command synchronization.
+### Prerequisites
 
----
-
-## Database Architecture
-
-The bot uses **PostgreSQL** for persistent storage.
-
-The database currently consists of three primary entities:
-
-```text
-Projects
-    │
-    └── Tasks
-          │
-          └── Hour Entries
-```
-
-### Projects
-
-The `projects` table stores information about organizational projects.
-
-```text
-projects
-
-├── id
-├── name
-├── description
-├── created_by
-└── created_at
-```
-
-### Tasks
-
-The `tasks` table stores individual assignments.
-
-```text
-tasks
-
-├── id
-├── title
-├── description
-├── assignee_id
-├── project_id
-├── status
-├── priority
-├── deadline
-├── estimated_hours
-├── created_by
-├── created_at
-└── completed_at
-```
-
-### Hour Entries
-
-The `hour_entries` table stores volunteer contributions.
-
-```text
-hour_entries
-
-├── id
-├── user_id
-├── task_id
-├── project_id
-├── hours
-├── description
-├── date
-└── created_at
-```
-
-This structure allows the system to maintain relationships between:
-
-```text
-Project
-   ↓
-Task
-   ↓
-Volunteer Work
-```
-
-The PostgreSQL database is initialized automatically when the bot starts. Required tables are created if they do not already exist.
-
----
-
-## Configuration
-
-The bot uses environment variables for sensitive configuration.
-
-Create a `.env` file containing:
-
-```env
-DISCORD_TOKEN=your_discord_bot_token
-GUILD_ID=your_discord_server_id
-DATABASE_URL=your_postgresql_connection_string
-```
-
-The `.env` file must **never be committed to GitHub**.
-
-A `.env.example` file is included to document the required environment variables without exposing credentials.
-
----
-
-## Installation
+- Python 3.10 or newer
+- A Discord application and bot token
+- Access to a Discord server where the bot can be tested
+- A PostgreSQL database connection string (`DATABASE_URL`)
 
 ### 1. Clone the Repository
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/TMAS-Academy/tmas-admin-bot.git
 cd tmas-admin-bot
 ```
 
 ### 2. Create a Virtual Environment
 
-#### Windows
+**Windows PowerShell:**
 
-```bash
+```powershell
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\Activate.ps1
 ```
 
-#### macOS / Linux
+**macOS / Linux:**
 
 ```bash
 python3 -m venv .venv
@@ -380,7 +117,7 @@ pip install -r requirements.txt
 
 ### 4. Configure Environment Variables
 
-Create a `.env` file:
+Create a `.env` file in the repository root using `.env.example` as a template:
 
 ```env
 DISCORD_TOKEN=your_discord_bot_token
@@ -388,226 +125,67 @@ GUILD_ID=your_discord_server_id
 DATABASE_URL=your_postgresql_connection_string
 ```
 
-### 5. Run the Bot Locally
+| Variable | Description |
+|---|---|
+| `DISCORD_TOKEN` | Authentication token for the Discord bot. |
+| `GUILD_ID` | Discord server ID used for guild-specific slash-command synchronization. |
+| `DATABASE_URL` | PostgreSQL connection URI used by `asyncpg`. |
+
+**Important:** Never commit your `.env` file or expose your Discord token or database credentials publicly.
+
+### 5. Run the Bot
+
+From the repository root:
+
+**Windows PowerShell:**
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m bot
+```
+
+**macOS / Linux:**
 
 ```bash
-python src/bot.py
+PYTHONPATH=src python -m bot
 ```
 
-On startup, the bot will:
+The bot initializes the database tables and indexes, loads its command extensions, and synchronizes slash commands with the configured server.
 
-1. Initialize the PostgreSQL connection pool
-2. Create the required database tables if they do not already exist
-3. Load the command modules
-4. Connect to Discord
-5. Synchronize slash commands with the configured guild
+## Development and Verification
 
----
+Commands are organized as separate extensions under `src/commands/` and loaded dynamically by `src/bot.py`.
 
-## Development Workflow
+The following local verification checks have been completed:
 
-Development follows a feature-branch and pull-request workflow.
+- Ruff lint checks (`ruff check src tests`)
+- Python syntax compilation (`python -m compileall -q src tests`)
+- Unit tests covering configuration, formatting, extension registration, and command handlers (`python -m unittest discover -s tests -v`)
+- Dependency consistency verification using `pip check`
 
-```text
-                        main
-                         │
-            ┌────────────┼────────────┐
-            │            │            │
-            ▼            ▼            ▼
-      feature/tasks  feature/projects  feature/hours
-            │            │            │
-            └────────────┼────────────┘
-                         │
-                         ▼
-                    Pull Request
-                         │
-                         ▼
-                        main
-```
+Live interaction testing against a PostgreSQL instance in Discord and production deployment remain pending.
 
-### Create a Feature Branch
+## Deployment Status
 
-```bash
-git switch main
-git pull origin main
-git switch -c feature/<feature-name>
-```
+**Deployment is currently pending.**
 
-### Make and Commit Changes
+The bot has been developed and verified locally, but it is not currently running on a production hosting provider.
 
-```bash
-git add .
-git commit -m "Add <feature>"
-```
+Future deployment will require:
 
-### Push the Branch
+- A persistent hosting environment suitable for a continuously running Discord bot
+- A managed PostgreSQL database instance configured via `DATABASE_URL`
+- Secure configuration of production environment variables
+- Live testing of all slash commands in the target Discord server
+- Verification of reliable operation and automatic reconnection
 
-```bash
-git push -u origin feature/<feature-name>
-```
-
-Open a pull request against `main` when the feature is ready for review.
-
-### Development Guidelines
-
-- Keep changes focused on the feature being implemented.
-- Test commands locally before opening a pull request.
-- Use descriptive commit messages.
-- Avoid unnecessary modifications to shared architecture.
-- Review pull requests before merging.
-- Keep sensitive configuration out of version control.
-- Do not commit `.env` or other files containing credentials.
-
----
-
-## Development Principles
-
-### Modularity
-
-Each major command should remain isolated in its own module whenever practical.
-
-### Maintainability
-
-Database operations and command logic should remain clear and understandable to future contributors.
-
-### Persistence
-
-Important organizational information should be stored persistently rather than relying on temporary Discord messages.
-
-### Accountability
-
-Tasks should clearly communicate:
-
-```text
-What needs to be done
-Who is responsible
-Which project it belongs to
-How important it is
-When it is due
-Whether it is complete
-```
-
-### Extensibility
-
-The architecture should allow new organizational features to be added without requiring major restructuring of the existing application.
-
----
-
-## Future Improvements
-
-The core administrative workflow is implemented, but the system can continue to evolve.
-
-Potential future improvements include:
-
-- [ ] Rich Discord embeds
-- [ ] Interactive buttons and dropdowns
-- [ ] Task filtering and search
-- [ ] Project dashboards
-- [ ] Deadline reminders
-- [ ] Overdue task detection
-- [ ] Task statistics
-- [ ] Volunteer-hour approval workflow
-- [ ] Volunteer-hour summaries
-- [ ] Project progress summaries
-- [ ] More granular administrative permissions
-- [ ] Automated notifications
-- [ ] Recurring tasks
-- [ ] Reporting and analytics
-- [ ] Exportable volunteer-hour reports
-- [ ] Automated testing
-
----
-
-## Long-Term Vision
-
-The long-term goal is to make the Admin Bot a lightweight internal operations platform for TMAS Academy.
-
-Instead of managing organizational work across disconnected systems:
-
-```text
-Discord Messages
-Spreadsheets
-Manual Checklists
-Direct Messages
-Separate Project Notes
-```
-
-the Admin Bot provides a centralized workflow:
-
-```text
-                    TMAS Academy
-                         │
-                    ┌────┴────┐
-                    │ Projects│
-                    └────┬────┘
-                         │
-                       Tasks
-                         │
-          ┌──────────────┼──────────────┐
-          │              │              │
-       Assignee       Deadline       Priority
-          │              │              │
-          └──────────────┼──────────────┘
-                         │
-                     Completion
-                         │
-                  Volunteer Hours
-                         │
-                 Project Reporting
-```
-
-The system is intended to scale alongside TMAS Academy's projects, contributors, and operational needs.
-
----
-
-## Project Status
-
-**Status: Core Functionality Complete (Local Setup)**
-
-The Admin Bot currently provides the core functionality required for:
-
-- Project management
-- Task management
-- Task assignment
-- Task status tracking
-- Task completion
-- Deadline and priority tracking
-- Volunteer-hour tracking
-- Persistent PostgreSQL storage
-
-The architecture is in a stable state for local feature development and testing.
-
----
-
-## Contributing
-
-Development of the Admin Bot is currently limited to authorized TMAS Academy contributors.
-
-Before beginning a feature:
-
-1. Pull the latest `main` branch.
-2. Create a dedicated feature branch.
-3. Keep changes focused on the assigned feature.
-4. Test the feature locally.
-5. Commit using a descriptive commit message.
-6. Push the feature branch.
-7. Open a pull request when appropriate.
-8. Review the changes before merging into `main`.
-
-When working on an isolated command, avoid unnecessarily modifying shared architecture files.
-
----
-
-## License
-
-This project is maintained by **TMAS Academy**.
-
-See the repository license for applicable terms.
-
----
+No production hosting provider or active 24/7 deployment is currently designated.
 
 ## TMAS Academy
 
-The TMAS Academy Admin Bot is an internal software project developed to support the operations of **The Math and Science Academy (TMAS Academy)**.
+- **Website:** https://www.tmasacademy.com/
+- **Books:** https://www.tmasacademy.com/books
 
-TMAS Academy is a nonprofit organization focused on providing accessible STEM educational resources and opportunities to students.
+## License
+
+See the [LICENSE](LICENSE) file for license details.
