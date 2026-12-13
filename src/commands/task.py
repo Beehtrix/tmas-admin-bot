@@ -12,7 +12,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import get_pool
-from formatting import format_hours, format_timestamp, send_chunked
+from formatting import detail_embed, format_hours, format_timestamp, send_chunked
 
 
 class Task(commands.Cog):
@@ -77,22 +77,23 @@ class Task(commands.Cog):
             else "Not completed"
         )
 
-        message = (
-            f"**Task #{task['id']}**\n"
-            f"**Title:** {task['title']}\n"
-            f"**Description:** {task['description'] or 'None'}\n"
-            f"**Project:** {task['name']}\n"
-            f"**Assignee:** <@{task['assignee_id']}>\n"
-            f"**Status:** {task['status']}\n"
-            f"**Priority:** {task['priority']}\n"
-            f"**Deadline:** {task['deadline'] or 'None'}\n"
-            f"**Estimated Hours:** {estimated}\n"
-            f"**Created By:** <@{task['created_by']}>\n"
-            f"**Created At:** {format_timestamp(task['created_at'])}\n"
-            f"**Completed At:** {completed}"
+        embed = detail_embed(
+            f"Task #{task['id']}: {task['title']}",
+            [
+                ("Project", task["name"], True),
+                ("Assignee", f"<@{task['assignee_id']}>", True),
+                ("Status", task["status"], True),
+                ("Priority", task["priority"], True),
+                ("Deadline", task["deadline"] or "None", True),
+                ("Estimated Hours", estimated, True),
+                ("Completed At", completed, True),
+                ("Description", task["description"] or "None", False),
+                ("Created By", f"<@{task['created_by']}>", True),
+                ("Created At", format_timestamp(task["created_at"]), True),
+            ],
         )
 
-        await send_chunked(interaction, [message])
+        await send_chunked(interaction, [], embed=embed)
 
 
 async def setup(bot):
