@@ -23,6 +23,7 @@ EXTENSIONS: tuple[str, ...] = (
     "commands.log_hours",
     "commands.my_hours",
     "commands.project_hours",
+    "commands.project_tasks",
 )
 
 
