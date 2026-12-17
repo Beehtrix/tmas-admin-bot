@@ -142,10 +142,12 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         interaction = make_interaction()
         with patch("commands.project.get_pool", return_value=pool):
             await cog.project.callback(cog, interaction, 3)
-        sent = interaction.response.send_message.call_args.args[0]
-        self.assertIn("**Tasks:** 2/5 completed", sent)
-        self.assertIn("**Logged Hours:** 7.5 hours", sent)
-        self.assertIn("2026-05-02 12:00 UTC", sent)
+        embed = interaction.response.send_message.call_args.kwargs["embed"]
+        self.assertEqual(embed.title, "Project #3")
+        fields = {field.name: field.value for field in embed.fields}
+        self.assertEqual(fields["Tasks"], "2/5 completed")
+        self.assertEqual(fields["Logged Hours"], "7.5 hours")
+        self.assertEqual(fields["Created At"], "2026-05-02 12:00 UTC")
 
     async def test_create_task_validation_and_creation(self) -> None:
         pool, db = make_pool_and_db()
@@ -252,9 +254,11 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         found = make_interaction()
         with patch("commands.task.get_pool", return_value=pool):
             await cog.task.callback(cog, found, 5)
-        sent = found.response.send_message.call_args.args[0]
-        self.assertIn("**Estimated Hours:** 2", sent)
-        self.assertIn("**Completed At:** Not completed", sent)
+        embed = found.response.send_message.call_args.kwargs["embed"]
+        self.assertEqual(embed.title, "Task #5: Fix bug")
+        fields = {field.name: field.value for field in embed.fields}
+        self.assertEqual(fields["Estimated Hours"], "2")
+        self.assertEqual(fields["Completed At"], "Not completed")
 
     async def test_task_status_updates_completion_timestamp(self) -> None:
         pool, db = make_pool_and_db()

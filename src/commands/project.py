@@ -13,7 +13,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from database import get_pool
-from formatting import format_hours, format_timestamp, send_chunked
+from formatting import detail_embed, format_hours, format_timestamp, send_chunked
 
 
 class Project(commands.Cog):
@@ -74,18 +74,19 @@ class Project(commands.Cog):
             )
             return
 
-        message = (
-            f"**Project #{project['id']}**\n"
-            f"**Name:** {project['name']}\n"
-            f"**Description:** {project['description'] or 'None'}\n"
-            f"**Tasks:** {project['completed_task_count']}/"
-            f"{project['task_count']} completed\n"
-            f"**Logged Hours:** {format_hours(project['total_hours'])} hours\n"
-            f"**Created By:** <@{project['created_by']}>\n"
-            f"**Created At:** {format_timestamp(project['created_at'])}"
+        embed = detail_embed(
+            f"Project #{project['id']}",
+            [
+                ("Name", project["name"], True),
+                ("Tasks", f"{project['completed_task_count']}/{project['task_count']} completed", True),
+                ("Logged Hours", f"{format_hours(project['total_hours'])} hours", True),
+                ("Description", project["description"] or "None", False),
+                ("Created By", f"<@{project['created_by']}>", True),
+                ("Created At", format_timestamp(project["created_at"]), True),
+            ],
         )
 
-        await send_chunked(interaction, [message])
+        await send_chunked(interaction, [], embed=embed)
 
 
 async def setup(bot):

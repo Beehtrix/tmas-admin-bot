@@ -5,6 +5,9 @@ from datetime import datetime, timedelta, timezone
 import discord
 
 DISCORD_MESSAGE_LIMIT = 2000
+DISCORD_EMBED_TITLE_LIMIT = 256
+DISCORD_EMBED_FIELD_LIMIT = 1024
+DISCORD_EMBED_COLOR = 0x5865F2
 UTC_TZ = timezone(timedelta(0))
 
 
@@ -44,6 +47,31 @@ def parse_iso_date(value: str) -> str:
         raise ValueError("Invalid date. Use the format YYYY-MM-DD.")
 
     return cleaned
+
+
+def _cut(text: str, limit: int) -> str:
+    """Shorten text to the limit, with an ellipsis when it did not fit."""
+    if len(text) <= limit:
+        return text
+    return f"{text[: limit - 1]}…"
+
+
+def detail_embed(
+    title: str,
+    fields: list[tuple[str, object, bool]],
+    *,
+    color: int = DISCORD_EMBED_COLOR,
+) -> discord.Embed:
+    """One embed for a single-item response, cut to Discord's field limits.
+
+    `fields` holds (name, value, inline) rows. A value of `None` becomes the
+    word None, because Discord rejects an empty field value.
+    """
+    embed = discord.Embed(title=_cut(str(title), DISCORD_EMBED_TITLE_LIMIT), color=color)
+    for name, value, inline in fields:
+        text = "None" if value is None else str(value)
+        embed.add_field(name=_cut(name, DISCORD_EMBED_TITLE_LIMIT), value=_cut(text, DISCORD_EMBED_FIELD_LIMIT), inline=inline)
+    return embed
 
 
 def _split_long_block(text: str, limit: int) -> list[str]:
@@ -115,8 +143,20 @@ async def send_chunked(
     lines: list[str],
     *,
     ephemeral: bool = False,
+    embed: discord.Embed | None = None,
 ) -> None:
-    """Send lines as one or more Discord messages within the character limit."""
+    """Send lines as one or more Discord messages, or one embed.
+
+    A detail command passes `embed` with no lines; a list command passes lines
+    and no embed, so the chunking path stays as it was.
+    """
+    if embed is not None:
+        if interaction.response.is_done():
+            await interaction.followup.send(embed=embed, ephemeral=ephemeral)
+        else:
+            await interaction.response.send_message(embed=embed, ephemeral=ephemeral)
+        return
+
     chunks = split_message(lines)
     if not chunks:
         return
