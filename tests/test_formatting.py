@@ -2,7 +2,11 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from formatting import (
+    DISCORD_EMBED_COLOR,
+    DISCORD_EMBED_FIELD_LIMIT,
+    DISCORD_EMBED_TITLE_LIMIT,
     DISCORD_MESSAGE_LIMIT,
+    detail_embed,
     format_hours,
     format_timestamp,
     parse_iso_date,
@@ -62,3 +66,29 @@ class FormattingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DetailEmbedTests(unittest.TestCase):
+    def test_embed_carries_title_and_inline_fields(self) -> None:
+        embed = detail_embed(
+            "Project #7",
+            [("Name", "Rocket", True), ("Tasks", "2/5 completed", True)],
+        )
+        self.assertEqual(embed.title, "Project #7")
+        self.assertEqual([field.name for field in embed.fields], ["Name", "Tasks"])
+        self.assertTrue(all(field.inline for field in embed.fields))
+        self.assertEqual(embed.colour.value, DISCORD_EMBED_COLOR)
+
+    def test_empty_value_becomes_placeholder_not_blank(self) -> None:
+        embed = detail_embed("Task #3", [("Description", None, False)])
+        self.assertEqual(embed.fields[0].value, "None")
+        self.assertFalse(embed.fields[0].inline)
+
+    def test_long_value_is_cut_to_the_field_limit(self) -> None:
+        embed = detail_embed("Task #3", [("Description", "x" * 5000, False)])
+        self.assertLessEqual(len(embed.fields[0].value), DISCORD_EMBED_FIELD_LIMIT)
+        self.assertTrue(embed.fields[0].value.endswith("…"))
+
+    def test_long_title_is_cut_to_the_title_limit(self) -> None:
+        embed = detail_embed("t" * 300, [])
+        self.assertLessEqual(len(embed.title), DISCORD_EMBED_TITLE_LIMIT)
